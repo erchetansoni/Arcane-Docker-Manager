@@ -72,4 +72,7 @@ inspections/**
 *.tar.gz
 arcane-airgap-bundle.tar.gz
 bundle/
-.tmp_bundle_*
+.tmp_bundle_*
+
+# Project Folder
+projects/

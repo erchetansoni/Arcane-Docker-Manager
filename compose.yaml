@@ -15,6 +15,7 @@ networks:
     external: true
 
 volumes:
+  arcane-data:
   arcane-backups:
     name: arcane-backups
     driver: local
@@ -26,15 +27,16 @@ volumes:
 services:
   arcane:
     <<: *service-defaults
-    image: ghcr.io/getarcaneapp/manager:v3.1.1
+    image: ghcr.io/getarcaneapp/manager:v3.3.0
     container_name: arcane
     env_file:
       - .env
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./arcane-data:/app/data
-      - ./projects:/app/data/projects
       - arcane-backups:/backups
+      - arcane-data:/app/data
+      - ./projects:/app/data/projects
+
     labels:
       - traefik.enable=true
       - 'traefik.http.routers.arcane-grpc.rule=Host(`${ARCANE_HOST:-dockermgr.chetan.local}`) && Path(`/api/tunnel/connect`) && Method(`POST`) && HeaderRegexp(`Content-Type`, `^application/grpc`)'
