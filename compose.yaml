@@ -69,7 +69,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "10051:10051" # For Zabbix Proxy TCP Port
+      - "10051:10051" # For Zabbix Proxy TCP Port (Agents -> Traefik :10051 -> Proxy)
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik/traefik.yaml:/etc/traefik/traefik.yaml:ro

@@ -1,0 +1,29 @@
+http:
+  routers:
+    zabbix-web:
+      rule: "Host(`HQ-OT-ZABBIX.avgol.com`)"
+      entryPoints:
+        - websecure
+      tls: {}
+      service: zabbix-web-svc
+
+  services:
+    zabbix-web-svc:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:8088"
+
+tcp:
+  routers:
+    zabbix-proxy-in:
+      entryPoints:
+        - zabbix
+      rule: "HostSNI(`*`)"
+      service: zabbix-proxy-in-svc
+
+  services:
+    zabbix-proxy-in-svc:
+      loadBalancer:
+        servers:
+          - address: "host.docker.internal:10071"
+          - address: "host.docker.internal:10072"
