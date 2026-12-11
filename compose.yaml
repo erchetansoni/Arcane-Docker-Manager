@@ -27,7 +27,7 @@ volumes:
 services:
   arcane:
     <<: *service-defaults
-    image: ghcr.io/getarcaneapp/manager:v3.3.0
+    image: ghcr.io/getarcaneapp/manager:v3.3.1
     container_name: arcane
     env_file:
       - .env
@@ -60,7 +60,7 @@ services:
 
   traefik:
     <<: *service-defaults
-    image: docker.io/traefik:v3.8.0
+    image: docker.io/traefik:v3.8.1
     container_name: traefik
     hostname: traefik
     restart: unless-stopped
