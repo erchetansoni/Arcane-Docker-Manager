@@ -16,6 +16,7 @@ export MSYS2_ARG_CONV_EXCL="*"
 
 # --- Mode Selection ---
 IMAGES_ONLY="${IMAGES_ONLY:-false}"                    # true = load Docker images ONLY (skip compose/restart)
+CODE_ONLY="${CODE_ONLY:-false}"                        # true = skip loading image tarballs (images already in Docker)
 SUDO_PASSWORD="${SUDO_PASSWORD:-}"                     # Optional sudo password (injected by bundle_and_push.sh)
 
 # --- Container & Network Settings ---
@@ -90,9 +91,10 @@ run_sudo() {
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --images-only) IMAGES_ONLY=true; shift ;;
+        --images-only) IMAGES_ONLY=true; CODE_ONLY=false; shift ;;
+        --code-only)   CODE_ONLY=true; IMAGES_ONLY=false; shift ;;
         -h|--help)
-            echo "Usage: ./deploy_on_server.sh [--images-only]"
+            echo "Usage: ./deploy_on_server.sh [--images-only | --code-only]"
             exit 0
             ;;
         *) log_error "Unknown option: $1"; exit 1 ;;
@@ -137,40 +139,44 @@ if [ "$IMAGES_ONLY" = false ]; then
     fi
 fi
 
-# 2. Load Offline Docker Images
-FOUND_ARCHIVE=""
-if [ -f "$IMAGE_ARCHIVE" ]; then
-    FOUND_ARCHIVE="$IMAGE_ARCHIVE"
-elif [ -f "docker-images.tar" ]; then
-    FOUND_ARCHIVE="docker-images.tar"
-elif compgen -G "*.tar.gz" > /dev/null; then
-    for ARCHIVE_FILE in *.tar.gz; do
-        if [[ "$ARCHIVE_FILE" == *"image"* ]]; then
-            FOUND_ARCHIVE="$ARCHIVE_FILE"
-            break
-        fi
-    done
-fi
-
-if [ -n "$FOUND_ARCHIVE" ]; then
-    log_info "Loading Docker images from ${BOLD}${FOUND_ARCHIVE}${NC}..."
-    if [[ "$FOUND_ARCHIVE" == *.gz ]]; then
-        gzip -dc "$FOUND_ARCHIVE" | $DOCKER_CMD load
-    else
-        $DOCKER_CMD load -i "$FOUND_ARCHIVE"
-    fi
-    log_success "Docker images loaded successfully."
-elif [ "$IMAGES_ONLY" = true ]; then
-    log_error "No image archive found in ${SCRIPT_DIR} to load."
-    exit 1
+# 2. Load Offline Docker Images (skipped in --code-only mode)
+if [ "$CODE_ONLY" = true ]; then
+    log_info "Code-Only mode (--code-only): skipping offline Docker image load."
 else
-    log_warn "No image archive found; assuming images are already in Docker cache."
-fi
+    FOUND_ARCHIVE=""
+    if [ -f "$IMAGE_ARCHIVE" ]; then
+        FOUND_ARCHIVE="$IMAGE_ARCHIVE"
+    elif [ -f "docker-images.tar" ]; then
+        FOUND_ARCHIVE="docker-images.tar"
+    elif compgen -G "*.tar.gz" > /dev/null; then
+        for ARCHIVE_FILE in *.tar.gz; do
+            if [[ "$ARCHIVE_FILE" == *"image"* ]]; then
+                FOUND_ARCHIVE="$ARCHIVE_FILE"
+                break
+            fi
+        done
+    fi
 
-if [ "$IMAGES_ONLY" = true ]; then
-    echo -e "\n${GREEN}${BOLD}Images loaded successfully (IMAGES_ONLY=true).${NC}"
-    $DOCKER_CMD images
-    exit 0
+    if [ -n "$FOUND_ARCHIVE" ]; then
+        log_info "Loading Docker images from ${BOLD}${FOUND_ARCHIVE}${NC}..."
+        if [[ "$FOUND_ARCHIVE" == *.gz ]]; then
+            gzip -dc "$FOUND_ARCHIVE" | $DOCKER_CMD load
+        else
+            $DOCKER_CMD load -i "$FOUND_ARCHIVE"
+        fi
+        log_success "Docker images loaded successfully."
+    elif [ "$IMAGES_ONLY" = true ]; then
+        log_error "No image archive found in ${SCRIPT_DIR} to load."
+        exit 1
+    else
+        log_warn "No image archive found; assuming images are already in Docker cache."
+    fi
+
+    if [ "$IMAGES_ONLY" = true ]; then
+        echo -e "\n${GREEN}${BOLD}Images loaded successfully (IMAGES_ONLY=true).${NC}"
+        $DOCKER_CMD images
+        exit 0
+    fi
 fi
 
 # 3. Directory Structure & Permissions Setup

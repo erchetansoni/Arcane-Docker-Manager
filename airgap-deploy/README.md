@@ -38,7 +38,17 @@ gzip -dc docker-images.tar.gz | sudo docker load
 # (or: sudo ./deploy_on_server.sh --images-only)
 ```
 
-### 3. True Air-Gap Full Bundle (USB / Offline)
+### 3. Upload & Deploy Code/Configs ONLY (Images Already Loaded on Server)
+```bash
+# Bash: skip pulling/saving images, transfer configs/traefik/compose only and restart
+./airgap-deploy/bundle_and_push.sh --code-only -t ubuntu@192.168.1.100 -d /opt/arcane-docker-manager -r
+```
+```powershell
+# PowerShell:
+.\airgap-deploy\bundle_and_push.ps1 -CodeOnly -Target "ubuntu@192.168.1.100" -Dest "/opt/arcane-docker-manager" -AutoRun
+```
+
+### 4. True Air-Gap Full Bundle (USB / Offline)
 ```bash
 ./airgap-deploy/bundle_and_push.sh --bundle-only
 ```
