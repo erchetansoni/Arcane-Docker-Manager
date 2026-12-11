@@ -207,7 +207,7 @@ Arcane's backup engine internally expects a Docker volume named `arcane-backups`
 
 To change the backup folder to any custom location (e.g., `./data/arcane-backups/` or `D:/Backups/`):
 
-1. Update the `device` path under `volumes` in [compose.yaml](file:///c:/Projects/My_Projects/Arcane-lab/compose.yaml):
+1. Update the `device` path under `volumes` in [compose.yaml](compose.yaml):
    ```yaml
    volumes:
      arcane-backups:
@@ -250,7 +250,7 @@ Traefik has built-in observability features configured in `traefik/traefik.yaml`
 ### 4. Storage Protection & FIFO Log Capping
 To ensure Docker logs **never fill up host machine storage**, Docker's `json-file` logging driver is configured with strict First-In, First-Out (FIFO) log rotation.
 
-You can configure the maximum cap directly in [.env](file:///c:/Projects/My_Projects/Arcane-lab/.env):
+You can configure the maximum cap directly in [.env](.env):
 
 ```env
 # Logging Capping & Retention (FIFO log rotation)
@@ -265,20 +265,26 @@ When the log limit is reached, Docker automatically purges the oldest log file i
 ## Project Structure
 
 ```
-Arcane-lab/
+Arcane-Docker-manager/
 ├── compose.yaml              # Core stack (Arcane + Traefik)
 ├── .env                      # Arcane production environment configuration
 ├── arcane-backups/           # Host storage for volume & system backups (/backups)
 ├── arcane-data/              # Internal Arcane application data (SQLite DB, sessions)
 ├── projects/                 # Mounted host directory for all Arcane compose projects
 │   └── .env.global           # Global environment variables shared across all projects
-└── traefik/
-    ├── traefik.yaml          # Static configuration (entrypoints, providers, logging)
-    ├── dynamic/
-    │   └── tls.yaml          # Dynamic TLS configuration loading local certificates
-    └── certs/
-        ├── domain_public_certificate.crt  # Public wildcard certificate (*.chetan.local)
-        └── domain_secret_private.key      # Secret private key
+├── traefik/
+│   ├── traefik.yaml          # Static configuration (entrypoints, providers, logging)
+│   ├── dynamic/
+│   │   ├── tls.yaml          # Dynamic TLS configuration loading local certificates
+│   │   └── zabbix.yaml       # Dynamic external routing for Zabbix Web UI & Proxy TCP
+│   └── certs/
+│       ├── domain_public_certificate.crt  # Public wildcard certificate (*.chetan.local)
+│       └── domain_secret_private.key      # Secret private key
+└── airgap-deploy/
+    ├── README.md             # Air-gap deployment & images-only guide
+    ├── bundle_and_push.ps1   # PowerShell air-gap bundler & SSH deployer
+    ├── bundle_and_push.sh    # Bash air-gap bundler & SSH deployer
+    └── deploy_on_server.sh   # Server-side offline image loader & launcher
 ```
 
 ---
@@ -313,32 +319,40 @@ Arcane-lab/
 To deploy this entire stack into an air-gapped Ubuntu server with no internet access (reachable only via SSH):
 
 ### 1. From your workstation (Connected to internet + SSH access to server):
-Run the bundling script to pull the Docker images, package the configurations and certificates, transfer via SSH/SCP, and automatically run the installer:
+Run the bundling script inside [`airgap-deploy/`](airgap-deploy/) to pull the Docker images, package the configurations and certificates, transfer via SSH/SCP, and automatically run the installer:
 
 **Using Bash (Git Bash / Linux / WSL / macOS):**
 ```bash
 # Interactive mode:
-./bundle_and_push.sh
+./airgap-deploy/bundle_and_push.sh
 
 # Non-interactive mode with auto-deploy:
-./bundle_and_push.sh -t ubuntu@192.168.1.100 -i ~/.ssh/id_rsa -r
+./airgap-deploy/bundle_and_push.sh -t ubuntu@192.168.1.100 -i ~/.ssh/id_rsa -r
+
+# Upload & load Docker images ONLY (no compose/env overwrite or restart):
+./airgap-deploy/bundle_and_push.sh --images-only -t ubuntu@192.168.1.100 -r
 ```
 
 **Using PowerShell (Windows):**
 ```powershell
 # Interactive mode:
-.\bundle_and_push.ps1
+.\airgap-deploy\bundle_and_push.ps1
 
 # Non-interactive mode with auto-deploy:
-.\bundle_and_push.ps1 -Target "ubuntu@192.168.1.100" -AutoRun
+.\airgap-deploy\bundle_and_push.ps1 -Target "ubuntu@192.168.1.100" -AutoRun
+
+# Upload & load Docker images ONLY:
+.\airgap-deploy\bundle_and_push.ps1 -ImagesOnly -Target "ubuntu@192.168.1.100" -AutoRun
 ```
 
 **Offline / USB Mode:**
 If you don't have direct SSH and need to transfer via USB or external drive:
 ```bash
-./bundle_and_push.sh --bundle-only
+./airgap-deploy/bundle_and_push.sh --bundle-only
+# Or images only:
+./airgap-deploy/bundle_and_push.sh --images-only --bundle-only
 ```
-This generates `arcane-airgap-bundle.tar.gz` containing all Docker images (`docker-images.tar.gz`), project files, and the deployment script.
+This generates `airgap-deploy/arcane-airgap-bundle.tar.gz` (or `airgap-deploy/docker-images.tar.gz` with `--images-only`).
 
 ### 2. On the Air-Gapped Ubuntu Server:
 If you did not use the auto-run (`-r` / `-AutoRun`) flag, unpack the bundle and run the server installer:
@@ -348,6 +362,8 @@ mkdir -p /opt/arcane-docker-manager
 tar -xzf arcane-airgap-bundle.tar.gz -C /opt/arcane-docker-manager
 cd /opt/arcane-docker-manager
 sudo ./deploy_on_server.sh
+# Or to load images only without touching configs/containers:
+sudo ./deploy_on_server.sh --images-only
 ```
 
 The script will:
