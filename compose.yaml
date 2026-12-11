@@ -64,6 +64,9 @@ services:
     container_name: traefik
     hostname: traefik
     restart: unless-stopped
+    # Used by Arcane to resolve host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     labels:
       - traefik.enable=true
       - 'traefik.http.routers.traefik-dashboard.rule=Host(`${TRAEFIK_HOST:-proxy.chetan.local}`)'
