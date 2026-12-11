@@ -14,11 +14,11 @@ export MSYS2_ARG_CONV_EXCL="*"
 # ==============================================================================
 
 # --- Remote Server SSH & SCP Configuration ---
-TARGET_SSH="ubuntu@192.168.1.100"                      # Target user & IP/hostname
+TARGET_SSH="chetan@172.20.64.101"                      # Target user & IP/hostname
 SSH_PORT="22"                                          # SSH port on remote server
 SSH_KEY=""                                             # Path to private key (empty = default SSH)
 SUDO_PASSWORD=""                                       # Optional sudo password (empty = prompt/passwordless)
-REMOTE_DEST="/opt/arcane-docker-manager"               # Target directory on remote server
+REMOTE_DEST="/home/chetan/arcane-docker-manager"               # Target directory on remote server
 
 # --- Packaging & Output Configuration ---
 OUTPUT_BUNDLE="arcane-airgap-bundle.tar.gz"            # Generated full bundle tarball filename
@@ -28,9 +28,9 @@ ENV_EXAMPLE_FILE=".env.example"                        # Example environment fil
 DEPLOY_SCRIPT="deploy_on_server.sh"                    # Server deployment script filename
 IMAGE_ARCHIVE_NAME="docker-images.tar.gz"              # Docker images archive filename
 INCLUDE_DATA=false                                     # Include arcane-data (SQLite DB) in bundle
-AUTO_RUN=false                                         # Auto-run deploy_on_server.sh on remote server
+AUTO_RUN=true                                          # Auto-run deploy_on_server.sh on remote server
 BUNDLE_ONLY=false                                      # Build archive only (skip SSH upload)
-IMAGES_ONLY=false                                      # Upload & load Docker images ONLY (no compose/restart)
+IMAGES_ONLY=true                                       # Upload & load Docker images ONLY (no compose/restart)
 
 # --- Project Directories ---
 TRAEFIK_DIR="traefik"
